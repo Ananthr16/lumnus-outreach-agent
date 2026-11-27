@@ -15,6 +15,8 @@ from outreach.models import STATE_LABELS, ActionError, DraftState, Role, User
 from outreach.providers import Providers, get_providers
 from outreach.seed import seed_users
 
+from .theme import avatar, esc, html_block
+
 
 @st.cache_resource
 def get_db() -> Database:
@@ -35,11 +37,19 @@ def current_user() -> User:
     default = st.session_state.get("user_id", "u-casey")
     idx = ids.index(default) if default in ids else 0
     with st.sidebar:
-        st.caption("Signed in as (mock sign-in)")
+        st.space("small")
+        html_block('<div class="lx-side-label">Signed in as</div>')
         uid = st.selectbox("User", ids, index=idx, format_func=lambda i: next(u.name for u in users if u.id == i),
-                           label_visibility="collapsed")
+                           label_visibility="collapsed", help="Mock sign-in: pick who you are.")
+        user = services.get_user(db, uid)
+        html_block(f'<div style="display:flex;gap:0.6rem;align-items:center;margin:0.2rem 0 0.9rem 0">'
+                   f'{avatar(user.name, 30, round_=True)}<div style="font-size:0.8rem;color:#8C98BD;line-height:1.3">'
+                   f'{esc(user.email)}<br><span style="color:#C9D2EA;font-weight:600">'
+                   f'{esc(user.role.value.capitalize())}</span></div></div>')
+        if get_config().provider_mode == "mock":
+            html_block('<div class="lx-mock"><b>Mock mode.</b> Fake data, no API calls, and nothing is ever sent.</div>')
     st.session_state["user_id"] = uid
-    return services.get_user(db, uid)
+    return user
 
 
 def run_async(coro):
