@@ -10,8 +10,11 @@ import streamlit as st
 from outreach.config import get_config
 from ui import (add_company_page, admin_page, company_page, compare_page, draft_page, queue_page,
                 tracker_page)
+from ui.theme import ASSETS, inject_css
 
-st.set_page_config(page_title="Lumnus outreach", layout="wide")
+st.set_page_config(page_title="Lumnus outreach", page_icon=str(ASSETS / "mark.svg"), layout="wide")
+inject_css()
+st.logo(str(ASSETS / "logo.svg"), size="large", icon_image=str(ASSETS / "mark.svg"))
 
 pages = {
     "queue": st.Page(queue_page.render, title="My queue", icon=":material/inbox:", url_path="queue", default=True),
@@ -24,10 +27,8 @@ pages = {
 }
 st.session_state["_pages"] = pages
 
-cfg = get_config()
-with st.sidebar:
-    st.markdown("### Lumnus outreach")
-    if cfg.provider_mode == "mock":
-        st.caption(":orange[Mock mode: fake data, no API calls, nothing is sent.]")
-
-st.navigation(list(pages.values())).run()
+nav = st.navigation({"Work": [pages["queue"], pages["add"], pages["company"], pages["compare"], pages["draft"]],
+                     "Manage": [pages["tracker"], pages["admin"]]})
+if get_config().provider_mode == "mock":
+    st.session_state["_mock_mode"] = True
+nav.run()
